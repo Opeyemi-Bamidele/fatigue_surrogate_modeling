@@ -1,0 +1,18 @@
+{
+  "RandomForest": {
+    "r2_log_space": 0.9986137687886516,
+    "mae_log_space": 0.012264596702547053,
+    "r2_raw_space": 0.9571297242845264,
+    "mape_percent": 2.821481164535973,
+    "train_time_s": 0.5655205249786377,
+    "inference_time_per_sample_s": 5.71136474609375e-05
+  },
+  "XGBoost": {
+    "r2_log_space": 0.9935844243029346,
+    "mae_log_space": 0.020289629384337385,
+    "r2_raw_space": 0.913863516240076,
+    "mape_percent": 4.68621994875561,
+    "train_time_s": 0.24529600143432617,
+    "inference_time_per_sample_s": 3.5169124603271483e-06
+  }
+}
