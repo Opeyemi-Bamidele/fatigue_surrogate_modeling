@@ -2,7 +2,7 @@
 
 A machine learning surrogate model that predicts structural fatigue damage
 rate in offshore wind turbine monopile foundations directly from sea-state
-parameters (wave height, wave period, wind speed) — bypassing the need for a
+parameters (wave height, wave period, wind speed), bypassing the need for a
 full hydrodynamic loading + rainflow counting simulation for every
 prediction. Physics is used to generate the training labels (via simulation);
 the model itself is a standard data-driven regressor learning to approximate
@@ -13,15 +13,15 @@ wind foundations, and full physics-based fatigue assessment (time-domain
 loading simulation + cycle counting + damage accumulation) is computationally
 expensive. This project asks: *can a machine learning model, trained on a
 physics-generated dataset, approximate fatigue damage accurately enough to be
-useful for rapid screening, site assessment, or maintenance scheduling —
+useful for rapid screening, site assessment, or maintenance scheduling,
 without running the full simulation every time?*
 
-Result: **R² = 0.9936** (log space) / **4.7% MAPE**, at **~658x** inference
+Result: **R² = 0.9936** (log space) / **4.7% MAPE**, at **~575x** inference
 speedup over the physics-based baseline in the reference run documented in
 this repo (`physics_timing.json` + `results.json`, both measured together
 on the same machine in the same session). This figure is genuinely
-hardware-dependent — independent runs during development observed speedups
-from roughly 35x (RandomForest, various machines) up to 658x (XGBoost).
+hardware-dependent, independent runs during development observed speedups
+from roughly 35x (RandomForest, various machines) up to 660x (XGBoost).
 Regenerate the pipeline yourself and check your own generated
 `physics_timing.json`/`results.json` for the number that applies to your
 own hardware, rather than treating any single figure here as a guarantee.
@@ -29,7 +29,7 @@ own hardware, rather than treating any single figure here as a guarantee.
 > **How to read these numbers:** R² and MAPE are evaluated against
 > *physics-simulation-generated labels*, not measured offshore fatigue data.
 > This measures how well the ML model approximates the simplified physics
-> model implemented in this repo — not how well either one predicts
+> model implemented in this repo, not how well either one predicts
 > real-world fatigue damage. See [Limitations](#limitations--honest-caveats)
 > for what the underlying physics model does and doesn't capture.
 
@@ -41,7 +41,7 @@ This project demonstrates a physics-to-ML surrogate framework for rapid
 fatigue-damage estimation of offshore wind monopile foundations. Rather than
 replacing the underlying engineering model, machine learning is trained on
 physics-generated fatigue labels to approximate a computationally expensive
-simulation at substantially lower inference cost — a pattern applicable
+simulation at substantially lower inference cost, a pattern applicable
 beyond this specific problem to any engineering domain where physics-based
 assessment is accurate but too slow for real-time or large-scale use (e.g.
 rapid site screening across many candidate locations, or continuous
@@ -100,13 +100,6 @@ For each sea state:
 - Cumulative fatigue damage is computed via **Miner's rule** against a
   DNV-GL "D" S-N curve, giving a physics-based `damage_per_year` label.
 
-> **Development note:** the orbital acceleration term (`du/dt`, driving the
-> Morison inertia force) was re-derived symbolically from the velocity
-> formula during development, which caught a sign error in an earlier
-> version of this code (`+sin(ωt)` instead of the calculus-correct
-> `-sin(ωt)`, since d/dt[cos(ωt)] = -ω·sin(ωt)). All dataset, model, and
-> figure outputs in this repo reflect the corrected formula.
-
 ### 3. ML surrogate model (`src/train_model.py`)
 Random Forest and XGBoost regressors are trained to predict `damage_per_year`
 directly from `(Hs, Tp, U, water_depth)`, using a log-transformed target
@@ -115,27 +108,26 @@ the primary model despite RandomForest achieving marginally better accuracy**
 in this run (R²=0.9986 vs 0.9936, MAPE=2.8% vs 4.7%) — both comfortably
 exceed R²>0.99, so the practical accuracy gap is small, while XGBoost's
 inference speed advantage is roughly an order of magnitude larger
-(~3.1µs vs ~57µs per sample on the author's machine). Since the project's
+(~3.52µs vs ~57.11µs per sample on my machine). Since the project's
 goal is a *rapid* surrogate for screening/scheduling use cases, speed is
-weighted more heavily than the last percentage point of accuracy — a
-deliberate choice, not an automatic argmax (see `train_model.py` for the
-documented rationale).
+weighted more heavily than the last percentage point of accuracy, a
+deliberate choice, not an automatic argmax.
 
 ## Results
 
-Reported numbers below are from the repo author's own machine (see
+Reported numbers below are from my own machine (see
 `results.json` and `physics_timing.json` in this repo for the exact figures
 backing these).
 
 | Model | R² (log space) | MAPE | Train time | Inference time/sample |
 |---|---|---|---|---|
-| Random Forest | **0.9986** | **2.8%** | 0.58s | 56.7 µs |
-| **XGBoost (selected)** | 0.9936 | 4.7% | 0.26s | **3.1 µs** |
+| Random Forest | **0.9986** | **2.8%** | 0.57s | 57.11 µs |
+| **XGBoost (selected)** | 0.9936 | 4.7% | 0.25s | **3.52 µs** |
 
-Physics simulation baseline measured **2.06 ms/sample** on this machine
+Physics simulation baseline measured **2.02 ms/sample** on this machine
 (see `physics_timing.json`, regenerated fresh by `dataset_builder.py` on
 every run — never hardcoded). That gives the XGBoost surrogate roughly
-**658x** faster inference here; RandomForest gives roughly **36x** — smaller,
+**575x** faster inference here; RandomForest gives roughly **36x** — smaller,
 but still substantial, with somewhat better accuracy (2.8% vs 4.7% MAPE).
 
 **This number is not universal.** Across development and testing on two
@@ -166,15 +158,12 @@ the synthetic dataset — see Limitations.
 
 ## Limitations & Honest Caveats
 
-This is a student-level engineering/ML exploration, not a validated design
-tool. Key simplifications:
-
 - **Single-frequency wave approximation:** loading uses a regular wave
   approximation driven by Hs/Tp rather than a full spectral (e.g. JONSWAP)
   decomposition of an irregular sea state. This captures first-order
   magnitude effects but not the full frequency content of real sea states.
 - **Constant water depth:** all samples use a fixed 30m depth, so the model
-  hasn't actually learned a water-depth effect — this is a natural extension
+  hasn't actually learned a water-depth effect, this is a natural extension
   (vary depth across samples) rather than a finding that depth doesn't
   matter.
 - **Simplified wind loading:** wind thrust uses a crude quasi-static
@@ -186,7 +175,7 @@ tool. Key simplifications:
   the assumed monopile diameter, wall thickness, and DNV-GL D-curve; a real
   assessment would consider multiple structural details and safety factors.
 
-These are documented deliberately — the goal of this project is to
+These are documented deliberately, the goal of this project is to
 demonstrate the ML/physics integration methodology, not to produce a
 production-ready fatigue assessment tool.
 
@@ -194,7 +183,7 @@ production-ready fatigue assessment tool.
 
 ```
 ├── src/
-│   ├── environmental_data.py   # Synthetic sea-state generator
+│   ├── environmental_data.py     # Synthetic sea-state generator
 │   ├── loading.py                # Morison equation + wind loading physics
 │   ├── fatigue.py                # Rainflow counting + Miner's rule
 │   ├── dataset_builder.py        # Builds full physics-labeled dataset
